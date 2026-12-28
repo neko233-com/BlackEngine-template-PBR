@@ -1,3 +1,4 @@
+import "Logger.wang" as Logger;
 // PbrDemo — deterministic PBR template wiring: load scene resource, render two yaw states, dump PNGs.
 
 import io;
@@ -70,9 +71,9 @@ pub fn RunDemo(verbose: bool) -> DemoReport {
     let stable = frame.FrameHash(imgAgain) == hashes.Get(0);
     let differ = hashes.Get(0) != hashes.Get(1);
     if (verbose) {
-        Io.Println("pbr-template frames=2 spheres={sc.spheres.Len()} lights={sc.lights.Len()} exposure={sc.exposure}");
-        Io.Println("pbr-template pixels={totalPixels} hits={totalHits} sphere_hits={totalSphere} floor_hits={totalFloor} hash_stable={stable} frames_differ={differ}");
-        Io.Println("pbr-template hash_a={hashes.Get(0)} hash_b={hashes.Get(1)}");
+        Logger.Info("pbr-template frames=2 spheres={sc.spheres.Len()} lights={sc.lights.Len()} exposure={sc.exposure}");
+        Logger.Info("pbr-template pixels={totalPixels} hits={totalHits} sphere_hits={totalSphere} floor_hits={totalFloor} hash_stable={stable} frames_differ={differ}");
+        Logger.Info("pbr-template hash_a={hashes.Get(0)} hash_b={hashes.Get(1)}");
     }
     return new DemoReport { ok: true, error: "", hashes: hashes, paths: paths, hashStable: stable, framesDiffer: differ, pixels: totalPixels, hits: totalHits, sphereHits: totalSphere, floorHits: totalFloor, spheres: sc.spheres.Len(), lights: sc.lights.Len() };
 }
