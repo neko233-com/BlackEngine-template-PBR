@@ -11,6 +11,14 @@ pub class RenderStats {
     hits: int64;
     sphereHits: int64;
     floorHits: int64;
+
+    fn RecordSample(kind: int32) {
+        self.pixels += 1;
+        if (kind == 0) { return; }
+        self.hits += 1;
+        if (kind == 1) { self.sphereHits += 1; }
+        else { self.floorHits += 1; }
+    }
 }
 
 pub fn StatsNew() -> RenderStats {
@@ -152,14 +160,14 @@ pub fn Render(img: frame.Image, sc: scene.Scene, stats: RenderStats) {
     const ux = 0.0 * fz - rz * fy;
     const uy = rz * fx - rx * fz;
     const uz = rx * fy - 0.0 * fx;
-    const floorMat = new scene.Material { name: "floor", r: 0.34, g: 0.34, b: 0.36, metallic: 0.0, roughness: 0.78, emissive: 0.0 };
-    const floorDark = new scene.Material { name: "floor_dark", r: 0.16, g: 0.17, b: 0.2, metallic: 0.0, roughness: 0.86, emissive: 0.0 };
+    const floorTiles: List<scene.Material> = List.New();
+    floorTiles.Push(new scene.Material { name: "floor", r: 0.34, g: 0.34, b: 0.36, metallic: 0.0, roughness: 0.78, emissive: 0.0 });
+    floorTiles.Push(new scene.Material { name: "floor_dark", r: 0.16, g: 0.17, b: 0.2, metallic: 0.0, roughness: 0.86, emissive: 0.0 });
     var y: int64 = 0;
     while (y < h) {
         const ndcY = 1.0 - 2.0 * ((y as float64) + 0.5) / (h as float64);
         var x: int64 = 0;
         while (x < w) {
-            stats.pixels += 1;
             const ndcX = 2.0 * ((x as float64) + 0.5) / (w as float64) - 1.0;
             const sx = ndcX * aspect * tanHalf;
             const sy = ndcY * tanHalf;
@@ -204,6 +212,7 @@ pub fn Render(img: frame.Image, sc: scene.Scene, stats: RenderStats) {
                 }
                 si += 1;
             }
+            stats.RecordSample(hitKind);
             if (hitKind == 0) {
                 // Sky gradient, deterministic (no stars needed).
                 const r = SkyByte(dy * 2.0, 0.04);
@@ -211,19 +220,16 @@ pub fn Render(img: frame.Image, sc: scene.Scene, stats: RenderStats) {
                 const b = SkyByte(dy * 2.0, 0.11);
                 frame.Plot(img, x, y, r, g, b);
             } else {
-                stats.hits += 1;
                 var nx = 0.0; var ny = 1.0; var nz = 0.0;
-                var mat = floorMat;
+                var mat = floorTiles.Get(0);
                 if (hitKind == 1) {
-                    stats.sphereHits += 1;
                     const s = sc.spheres.Get(hitIdx);
                     nx = (hx - s.x) / s.radius;
                     ny = (hy - s.y) / s.radius;
                     nz = (hz - s.z) / s.radius;
                     mat = s.mat;
                 } else {
-                    stats.floorHits += 1;
-                    if (Math.Sin(hx * 3.2) * Math.Sin(hz * 3.2) > 0.0) { mat = floorDark; }
+                    if (Math.Sin(hx * 3.2) * Math.Sin(hz * 3.2) > 0.0) { mat = floorTiles.Get(1); }
                 }
                 const vx = 0.0 - dx; const vy = 0.0 - dy; const vz = 0.0 - dz;
                 const c = ShadeLinear(mat, nx, ny, nz, vx, vy, vz, sc);
