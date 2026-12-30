@@ -1,11 +1,11 @@
 import "Logger.wang" as Logger;
 // PbrDemo — deterministic PBR template wiring: load scene resource, render two yaw states, dump PNGs.
 
-import io;
-import "Frame.wang" as frame;
-import "ImageIo.wang" as image_io;
-import "PbrScene.wang" as scene;
-import "PbrRender.wang" as render;
+import IoStreams;
+import "Frame.wang" as Frame;
+import "ImageIo.wang" as ImageIo;
+import "PbrScene.wang" as PbrSceneModule;
+import "PbrRender.wang" as PbrRenderModule;
 
 @Version("1")
 
@@ -28,15 +28,15 @@ pub class DemoReport {
 }
 
 pub fn RunDemo(verbose: bool) -> DemoReport {
-    const text = io.read_all("src/resources/default-scene.txt");
-    const parsed = scene.ParseScene(text);
+    const text = IoStreams.read_all("src/resources/default-scene.txt");
+    const parsed = PbrSceneModule.ParseScene(text);
     if (!parsed.Ok) {
         return new DemoReport { ok: false, error: parsed.Error, hashes: List.New(), paths: List.New(), hashStable: false, framesDiffer: false, pixels: 0, hits: 0, sphereHits: 0, floorHits: 0, spheres: 0, lights: 0 };
     }
     const sc = parsed.Data;
-    const sc2 = scene.ParseScene(text).Data;
+    const sc2 = PbrSceneModule.ParseScene(text).Data;
     sc2.yaw = sc.yaw + 0.55;
-    var states: List<scene.Scene> = List.New();
+    var states: List<PbrSceneModule.Scene> = List.New();
     states.Push(sc);
     states.Push(sc2);
     var names: List<string> = List.New();
@@ -50,13 +50,13 @@ pub fn RunDemo(verbose: bool) -> DemoReport {
     var totalFloor: int64 = 0;
     var k: int32 = 0;
     while (k < states.Len()) {
-        const img = frame.ImageNew(SHOT_W, SHOT_H);
-        const st = render.StatsNew();
-        render.Render(img, states.Get(k), st);
-        const h = frame.FrameHash(img);
+        const img = Frame.ImageNew(SHOT_W, SHOT_H);
+        const st = PbrRenderModule.StatsNew();
+        PbrRenderModule.Render(img, states.Get(k), st);
+        const h = Frame.FrameHash(img);
         hashes.Push(h);
         const path = "build/shots/pbr-" + names.Get(k) + ".png";
-        image_io.SavePng(img, path);
+        ImageIo.SavePng(img, path);
         paths.Push(path);
         totalPixels += st.pixels;
         totalHits += st.hits;
@@ -65,10 +65,10 @@ pub fn RunDemo(verbose: bool) -> DemoReport {
         k += 1;
     }
     // determinism: re-render frame 0 and compare hash
-    const imgAgain = frame.ImageNew(SHOT_W, SHOT_H);
-    const stAgain = render.StatsNew();
-    render.Render(imgAgain, states.Get(0), stAgain);
-    const stable = frame.FrameHash(imgAgain) == hashes.Get(0);
+    const imgAgain = Frame.ImageNew(SHOT_W, SHOT_H);
+    const stAgain = PbrRenderModule.StatsNew();
+    PbrRenderModule.Render(imgAgain, states.Get(0), stAgain);
+    const stable = Frame.FrameHash(imgAgain) == hashes.Get(0);
     const differ = hashes.Get(0) != hashes.Get(1);
     if (verbose) {
         Logger.Info("pbr-template frames=2 spheres={sc.spheres.Len()} lights={sc.lights.Len()} exposure={sc.exposure}");

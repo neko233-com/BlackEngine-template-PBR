@@ -1,14 +1,14 @@
-import io;
-import "../src/Frame.wang" as frame;
-import "../src/PbrScene.wang" as scene;
-import "../src/PbrRender.wang" as render;
-import "../src/Resources.wang" as res;
+import IoStreams;
+import "../src/Frame.wang" as Frame;
+import "../src/PbrScene.wang" as Scene;
+import "../src/PbrRender.wang" as PbrRenderModule;
+import "../src/Resources.wang" as Res;
 
 @Test
 fn sample_scene_fixture(){
-    const raw: string = io.read_all("tests/resources/sample-scene.txt");
-    Assert(res.ValidateScene(raw).Ok);
-    const p = scene.ParseScene(raw);
+    const raw: string = IoStreams.read_all("tests/resources/sample-scene.txt");
+    Assert(Res.ValidateScene(raw).Ok);
+    const p = Scene.ParseScene(raw);
     Assert(p.Ok);
     const sc = p.Data;
     AssertEq(sc.exposure, 1.0);
@@ -25,29 +25,29 @@ fn sample_scene_fixture(){
     AssertEq(rubber.roughness, 0.85);
     Assert(rubber.r > rubber.g && rubber.g > rubber.b);
     // copper response is warm, rubber response is red-dominant and darker in blue
-    const c = render.Shade(copper, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, sc);
-    const r = render.Shade(rubber, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, sc);
-    Assert(frame.Red(c) > frame.Blue(c));
-    Assert(frame.Red(r) > frame.Blue(r));
+    const c = PbrRenderModule.Shade(copper, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, sc);
+    const r = PbrRenderModule.Shade(rubber, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, sc);
+    Assert(Frame.Red(c) > Frame.Blue(c));
+    Assert(Frame.Red(r) > Frame.Blue(r));
     Assert(c != r);
     // render fixture scene at small size
-    const img = frame.ImageNew(40, 30);
-    const st = render.StatsNew();
-    render.Render(img, sc, st);
+    const img = Frame.ImageNew(40, 30);
+    const st = PbrRenderModule.StatsNew();
+    PbrRenderModule.Render(img, sc, st);
     AssertEq(st.pixels, 40 * 30);
     Assert(st.sphereHits > 0);
     Assert(st.floorHits > 0);
-    Assert(frame.Nonblack(img) == 40 * 30);
-    const h = frame.FrameHash(img);
-    const img2 = frame.ImageNew(40, 30);
-    const st2 = render.StatsNew();
-    render.Render(img2, sc, st2);
-    AssertEq(frame.FrameHash(img2), h);
+    Assert(Frame.Nonblack(img) == 40 * 30);
+    const h = Frame.FrameHash(img);
+    const img2 = Frame.ImageNew(40, 30);
+    const st2 = PbrRenderModule.StatsNew();
+    PbrRenderModule.Render(img2, sc, st2);
+    AssertEq(Frame.FrameHash(img2), h);
     AssertEq(st2.hits, st.hits);
     // rotating yaw changes frame
-    const sc2 = scene.ParseScene(raw).Data;
+    const sc2 = Scene.ParseScene(raw).Data;
     sc2.yaw = 0.9;
-    const img3 = frame.ImageNew(40, 30);
-    render.Render(img3, sc2, render.StatsNew());
-    Assert(frame.FrameHash(img3) != h);
+    const img3 = Frame.ImageNew(40, 30);
+    PbrRenderModule.Render(img3, sc2, PbrRenderModule.StatsNew());
+    Assert(Frame.FrameHash(img3) != h);
 }

@@ -1,8 +1,8 @@
 // PbrRender — deterministic software PBR ray tracer (spheres + checker floor).
 // Cook-Torrance GGX / Smith / Schlick, ACES tonemap, sRGB encode. No GPU/FFI/globals.
 
-import "Frame.wang" as frame;
-import "PbrScene.wang" as scene;
+import "Frame.wang" as Frame;
+import "PbrScene.wang" as PbrSceneModule;
 
 @Version("1")
 
@@ -55,9 +55,9 @@ fn ToneByte(linear: float64, exposure: float64) -> int64 {
     return (LinToSrgb(v) * 255.0 + 0.5) as int64;
 }
 
-fn FresnelSchlick(cosT: float64, f0r: float64, f0g: float64, f0b: float64) -> scene.Material {
+fn FresnelSchlick(cosT: float64, f0r: float64, f0g: float64, f0b: float64) -> PbrSceneModule.Material {
     const k = Math.Pow(1.0 - cosT, 5.0);
-    return new scene.Material { name: "fresnel", r: f0r + (1.0 - f0r) * k, g: f0g + (1.0 - f0g) * k, b: f0b + (1.0 - f0b) * k, metallic: 0.0, roughness: 0.5, emissive: 0.0 };
+    return new PbrSceneModule.Material { name: "fresnel", r: f0r + (1.0 - f0r) * k, g: f0g + (1.0 - f0g) * k, b: f0b + (1.0 - f0b) * k, metallic: 0.0, roughness: 0.5, emissive: 0.0 };
 }
 
 fn DistributionGGX(ndoth: float64, rough: float64) -> float64 {
@@ -73,7 +73,7 @@ fn GeometrySchlick(ndotx: float64, rough: float64) -> float64 {
 }
 
 // Linear Cook-Torrance result for a surface point; also used by unit tests.
-pub fn ShadeLinear(mat: scene.Material, nx: float64, ny: float64, nz: float64, vx: float64, vy: float64, vz: float64, sc: scene.Scene) -> scene.Material {
+pub fn ShadeLinear(mat: PbrSceneModule.Material, nx: float64, ny: float64, nz: float64, vx: float64, vy: float64, vz: float64, sc: PbrSceneModule.Scene) -> PbrSceneModule.Material {
     const nl = Math.Sqrt(nx * nx + ny * ny + nz * nz);
     var N_x = nx; var N_y = ny; var N_z = nz;
     if (nl > 0.000001) { N_x = nx / nl; N_y = ny / nl; N_z = nz / nl; }
@@ -126,12 +126,12 @@ pub fn ShadeLinear(mat: scene.Material, nx: float64, ny: float64, nz: float64, v
     outR += mat.r * (1.0 - mat.metallic) * ambR + f0r * ambR * 0.6;
     outG += mat.g * (1.0 - mat.metallic) * ambG + f0g * ambG * 0.6;
     outB += mat.b * (1.0 - mat.metallic) * ambB + f0b * ambB * 0.6;
-    return new scene.Material { name: "out", r: outR, g: outG, b: outB, metallic: 0.0, roughness: 0.5, emissive: 0.0 };
+    return new PbrSceneModule.Material { name: "out", r: outR, g: outG, b: outB, metallic: 0.0, roughness: 0.5, emissive: 0.0 };
 }
 
-pub fn Shade(m: scene.Material, nx: float64, ny: float64, nz: float64, vx: float64, vy: float64, vz: float64, sc: scene.Scene) -> int64 {
+pub fn Shade(m: PbrSceneModule.Material, nx: float64, ny: float64, nz: float64, vx: float64, vy: float64, vz: float64, sc: PbrSceneModule.Scene) -> int64 {
     const c = ShadeLinear(m, nx, ny, nz, vx, vy, vz, sc);
-    return frame.PackRgb(ToneByte(c.r, sc.exposure), ToneByte(c.g, sc.exposure), ToneByte(c.b, sc.exposure));
+    return Frame.PackRgb(ToneByte(c.r, sc.exposure), ToneByte(c.g, sc.exposure), ToneByte(c.b, sc.exposure));
 }
 
 fn SkyByte(ny: float64, base: float64) -> int64 {
@@ -140,7 +140,7 @@ fn SkyByte(ny: float64, base: float64) -> int64 {
     return (LinToSrgb(v) * 255.0 + 0.5) as int64;
 }
 
-pub fn Render(img: frame.Image, sc: scene.Scene, stats: RenderStats) {
+pub fn Render(img: Frame.Image, sc: PbrSceneModule.Scene, stats: RenderStats) {
     const w = img.w;
     const h = img.h;
     const aspect = (w as float64) / (h as float64);
@@ -160,9 +160,9 @@ pub fn Render(img: frame.Image, sc: scene.Scene, stats: RenderStats) {
     const ux = 0.0 * fz - rz * fy;
     const uy = rz * fx - rx * fz;
     const uz = rx * fy - 0.0 * fx;
-    const floorTiles: List<scene.Material> = List.New();
-    floorTiles.Push(new scene.Material { name: "floor", r: 0.34, g: 0.34, b: 0.36, metallic: 0.0, roughness: 0.78, emissive: 0.0 });
-    floorTiles.Push(new scene.Material { name: "floor_dark", r: 0.16, g: 0.17, b: 0.2, metallic: 0.0, roughness: 0.86, emissive: 0.0 });
+    const floorTiles: List<PbrSceneModule.Material> = List.New();
+    floorTiles.Push(new PbrSceneModule.Material { name: "floor", r: 0.34, g: 0.34, b: 0.36, metallic: 0.0, roughness: 0.78, emissive: 0.0 });
+    floorTiles.Push(new PbrSceneModule.Material { name: "floor_dark", r: 0.16, g: 0.17, b: 0.2, metallic: 0.0, roughness: 0.86, emissive: 0.0 });
     var y: int64 = 0;
     while (y < h) {
         const ndcY = 1.0 - 2.0 * ((y as float64) + 0.5) / (h as float64);
@@ -218,7 +218,7 @@ pub fn Render(img: frame.Image, sc: scene.Scene, stats: RenderStats) {
                 const r = SkyByte(dy * 2.0, 0.04);
                 const g = SkyByte(dy * 2.0, 0.055);
                 const b = SkyByte(dy * 2.0, 0.11);
-                frame.Plot(img, x, y, r, g, b);
+                Frame.Plot(img, x, y, r, g, b);
             } else {
                 var nx = 0.0; var ny = 1.0; var nz = 0.0;
                 var mat = floorTiles.Get(0);
@@ -233,7 +233,7 @@ pub fn Render(img: frame.Image, sc: scene.Scene, stats: RenderStats) {
                 }
                 const vx = 0.0 - dx; const vy = 0.0 - dy; const vz = 0.0 - dz;
                 const c = ShadeLinear(mat, nx, ny, nz, vx, vy, vz, sc);
-                frame.Plot(img, x, y, ToneByte(c.r, sc.exposure), ToneByte(c.g, sc.exposure), ToneByte(c.b, sc.exposure));
+                Frame.Plot(img, x, y, ToneByte(c.r, sc.exposure), ToneByte(c.g, sc.exposure), ToneByte(c.b, sc.exposure));
             }
             x += 1;
         }

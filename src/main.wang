@@ -1,12 +1,12 @@
 import "Logger.wang" as Logger;
 // BlackEngine template PBR entry point. Renders deterministic software PBR shots.
 
-import "PbrDemo.wang" as demo;
+import "PbrDemo.wang" as Demo;
 
 @Version("1")
 
 fn main() {
-    const r = demo.RunDemo(true);
+    const r = Demo.RunDemo(true);
     if (!r.ok) {
         Logger.Error("pbr-template failed error={r.error}");
         return;
